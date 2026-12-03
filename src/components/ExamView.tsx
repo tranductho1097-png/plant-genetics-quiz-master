@@ -104,6 +104,34 @@ export const ExamView: React.FC<ExamViewProps> = ({
     return () => clearInterval(timer);
   }, [examQuestions, isSubmitted, secondsLeft, submitExam]);
 
+  useEffect(() => {
+    if (!examQuestions || isSubmitted) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      const currentQ = examQuestions[currentIndex];
+      if (!currentQ) return;
+
+      if (['1', '2', '3', '4', '5', '6'].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        const opt = currentQ.options[idx];
+        if (opt) {
+          e.preventDefault();
+          setAnswers((prev) => ({ ...prev, [currentQ.id]: opt.label }));
+        }
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setCurrentIndex((i) => Math.max(0, i - 1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setCurrentIndex((i) => Math.min(examQuestions.length - 1, i + 1));
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [examQuestions, isSubmitted, currentIndex]);
+
   const startExam = () => {
     if (pool.length === 0) return;
     const count = questionCount === 0 ? pool.length : Math.min(questionCount, pool.length);
@@ -410,6 +438,12 @@ export const ExamView: React.FC<ExamViewProps> = ({
             >
               Tiếp <ChevronRight className="w-4 h-4" />
             </button>
+          </div>
+          <div className="text-[11px] text-slate-400 dark:text-slate-500 text-center pt-1">
+            Phím tắt: <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">1</kbd>–
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">4</kbd> chọn đáp án •{' '}
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">←</kbd>{' '}
+            <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">→</kbd> chuyển câu
           </div>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Play,
   Shuffle,
@@ -86,6 +86,36 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     setAnswers((prev) => ({ ...prev, [question.id]: label }));
     onAnswer(question.id, label, isCorrect);
   };
+
+  useEffect(() => {
+    if (!sessionQuestions || isFinished) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+      const currentQ = sessionQuestions[currentIndex];
+      if (!currentQ) return;
+
+      if (['1', '2', '3', '4', '5', '6'].includes(e.key)) {
+        const idx = Number(e.key) - 1;
+        const opt = currentQ.options[idx];
+        if (opt && !answers[currentQ.id]) {
+          e.preventDefault();
+          const isCorrect = opt.label === currentQ.correctAnswer;
+          setAnswers((prev) => ({ ...prev, [currentQ.id]: opt.label }));
+          onAnswer(currentQ.id, opt.label, isCorrect);
+        }
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setCurrentIndex((i) => Math.max(0, i - 1));
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setCurrentIndex((i) => Math.min(sessionQuestions.length - 1, i + 1));
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [sessionQuestions, isFinished, currentIndex, answers, onAnswer]);
 
   const finishSession = () => {
     if (!sessionQuestions) return;
@@ -454,6 +484,12 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
               </button>
             )}
           </div>
+        </div>
+        <div className="text-[11px] text-slate-400 dark:text-slate-500 text-center pt-1">
+          Phím tắt: <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">1</kbd>–
+          <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">4</kbd> chọn đáp án •{' '}
+          <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">←</kbd>{' '}
+          <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800">→</kbd> chuyển câu
         </div>
       </div>
     </div>
